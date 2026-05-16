@@ -1,0 +1,96 @@
+site_name: IST 719 - Information Visualization
+site_description: Course website for IST 719 at Syracuse University School of Information Studies
+site_author: Sevgi Erdogan
+site_url: https://padenu.github.io/IST_719_website/
+
+repo_name: IST_719_website
+repo_url: https://github.com/padenu/IST_719_website
+
+theme:
+  name: material
+  language: en
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.top
+    - navigation.tracking
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+extra_css:
+  - css/extra.css
+
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js
+  - https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js
+  - https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js
+  - https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+  - javascripts/supabase-client.js
+  - javascripts/auth.js
+  - javascripts/file-manager.js
+  - javascripts/quiz-engine.js
+
+plugins:
+  - search
+  - minify:
+      minify_html: false
+  - glightbox
+  - macros
+
+markdown_extensions:
+  - admonition
+  - footnotes
+  - toc:
+      permalink: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+  - pymdownx.arithmatex:
+      generic: true
+
+nav:
+  - Home: index.md
+  - Syllabus: syllabus.md
+  - Schedule: schedule.md
+  - Lectures:
+      - lectures/index.md
+  - Assignments:
+      - assignments/index.md
+  - Quizzes: quizzes.md
+  - Resources: resources.md
+  - Admin:
+      - admin/login.md
+      - admin/index.md
+      - admin/files.md
+      - admin/quizzes.md
+      - admin/quiz-stats.md
+      - admin/diagnostic.md
+  - Quiz: quiz/take.md
+  - Viewer:
+      - viewer/pdf.md
+      - viewer/docx.md
