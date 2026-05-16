@@ -1,10 +1,10 @@
 site_name: IST 719 - Information Visualization
 site_description: Course website for IST 719 at Syracuse University School of Information Studies
 site_author: Sevgi Erdogan
-site_url: https://padenu.github.io/IST_719_website/
+site_url: https://PadenU.github.io/IST_719_website/
 
 repo_name: IST_719_website
-repo_url: https://github.com/padenu/IST_719_website
+repo_url: https://github.com/PadenU/IST_719_website
 
 theme:
   name: material
