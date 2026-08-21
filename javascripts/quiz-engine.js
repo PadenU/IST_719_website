@@ -46,7 +46,7 @@
   }
 
   // ═══════════════════════════════════════════
-  // STUDENT: Quiz player + auto-grader
+  // STUDENT: Quiz player + server-side grader
   // ═══════════════════════════════════════════
   async function renderQuizPlayer(containerId) {
     var container = document.getElementById(containerId);
@@ -60,10 +60,17 @@
     var quizId = params.get('quiz_id');
     if (!quizId) { container.innerHTML = '<p>No quiz specified.</p>'; return; }
 
-    var { data: quiz } = await sb().from('quizzes').select('*').eq('id', quizId).single();
-    if (!quiz) { container.innerHTML = '<p>Quiz not found.</p>'; return; }
+    // This RPC intentionally omits options.is_correct. Correct answers never
+    // reach the browser until the server has finalized the attempt.
+    var { data: quizPayload, error: quizError } = await sb()
+      .rpc('get_quiz_for_student', { p_quiz_id: quizId });
+    if (quizError || !quizPayload) {
+      container.innerHTML = '<p>Quiz not found or unavailable.</p>';
+      return;
+    }
 
-    var { data: questions } = await sb().from('questions').select('*, options(*)').eq('quiz_id', quizId).order('question_order');
+    var quiz = quizPayload.quiz;
+    var questions = quizPayload.questions || [];
 
     var totalPoints = questions.reduce(function (s, q) { return s + q.points; }, 0);
     var currentIdx = 0;
@@ -71,11 +78,15 @@
     var attemptId = null;
 
     // Create attempt
-    var { data: attempt } = await sb().from('quiz_attempts').insert({
+    var { data: attempt, error: attemptError } = await sb().from('quiz_attempts').insert({
       quiz_id: quizId,
       user_id: user.id,
       started_at: new Date().toISOString(),
     }).select().single();
+    if (attemptError || !attempt) {
+      container.innerHTML = '<p>Could not start this quiz. Please try again.</p>';
+      return;
+    }
     attemptId = attempt.id;
 
     document.querySelector('h1').textContent = quiz.title;
@@ -134,49 +145,36 @@
     }
 
     async function saveAnswer(questionId, optionId) {
-      await sb().from('user_answers').upsert({
+      var { error } = await sb().from('user_answers').upsert({
         attempt_id: attemptId,
         question_id: questionId,
         selected_option_id: optionId,
       }, { onConflict: 'attempt_id,question_id' });
+      if (error) Auth.toast('Could not save answer: ' + error.message, 'error');
     }
 
     async function showResults() {
       if (!confirm('Submit your quiz? You cannot change your answers after submission.')) return;
 
-      // Auto-grade
-      var { data: allQuestions } = await sb().from('questions').select('*, options(*)').eq('quiz_id', quizId).order('question_order');
-      var score = 0;
-      var results = [];
+      var { data: grade, error: gradeError } = await sb()
+        .rpc('submit_quiz_attempt', { p_attempt_id: attemptId });
+      if (gradeError || !grade) {
+        Auth.toast('Submission failed: ' + (gradeError ? gradeError.message : 'Unknown error'), 'error');
+        return;
+      }
 
-      for (var i = 0; i < allQuestions.length; i++) {
-        var q = allQuestions[i];
-        var selectedId = answers[q.id] || null;
-        var correctOpt = q.options.find(function (o) { return o.is_correct; });
-        var isCorrect = correctOpt && selectedId === correctOpt.id;
-        if (isCorrect) score += q.points;
-
-        results.push({
+      var score = grade.score || 0;
+      totalPoints = grade.total_points || totalPoints;
+      var gradeRows = grade.results || [];
+      var results = questions.map(function (q) {
+        var row = gradeRows.find(function (r) { return r.question_id === q.id; }) || {};
+        return {
           question: q,
-          selected: q.options.find(function (o) { return o.id === selectedId; }),
-          correct: correctOpt,
-          isCorrect: isCorrect,
-        });
-      }
-
-      // Update attempt
-      await sb().from('quiz_attempts').update({
-        submitted_at: new Date().toISOString(),
-        score: score,
-        total_points: totalPoints,
-        is_graded: true,
-      }).eq('id', attemptId);
-
-      // Update answers with correctness
-      for (var j = 0; j < results.length; j++) {
-        await sb().from('user_answers').update({ is_correct: results[j].isCorrect })
-          .eq('attempt_id', attemptId).eq('question_id', results[j].question.id);
-      }
+          selectedOptionId: row.selected_option_id || null,
+          correctOptionId: row.correct_option_id || null,
+          isCorrect: !!row.is_correct,
+        };
+      });
 
       // Render results
       var pct = Math.round((score / totalPoints) * 100);
@@ -197,9 +195,10 @@
             (r.isCorrect ? ' ✅' : ' ❌') + '</div>' +
             r.question.options.map(function (o) {
               var cls = '';
-              if (o.is_correct) cls = ' correct';
-              if (r.selected && r.selected.id === o.id && !o.is_correct) cls = ' incorrect';
-              return '<div class="q-option' + cls + '">' + escapeHtml(o.option_text) + (o.is_correct ? ' ← Correct' : '') + '</div>';
+              if (o.id === r.correctOptionId) cls = ' correct';
+              if (o.id === r.selectedOptionId && o.id !== r.correctOptionId) cls = ' incorrect';
+              return '<div class="q-option' + cls + '">' + escapeHtml(o.option_text) +
+                (o.id === r.correctOptionId ? ' ← Correct' : '') + '</div>';
             }).join('') +
             '</div>';
         }).join('') +
