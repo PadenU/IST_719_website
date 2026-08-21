@@ -2,7 +2,7 @@
 set -euo pipefail
 
 supabase_dir="/opt/ist719/supabase"
-api_url="http://127.0.0.1:8000"
+api_url="${IST719_API_URL:-http://127.0.0.1:8000}"
 cd "$supabase_dir"
 
 anon_key="$(sed -n 's/^ANON_KEY=//p' .env)"
