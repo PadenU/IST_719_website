@@ -2,3 +2,7 @@ site/
 __pycache__/
 *.pyc
 .claude/
+.env
+.env.*
+!.env.example
+*.pem

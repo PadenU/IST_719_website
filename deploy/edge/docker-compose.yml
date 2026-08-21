@@ -1,0 +1,25 @@
+services:
+  caddy:
+    image: caddy:2.11.4-alpine
+    container_name: ist719-caddy
+    restart: unless-stopped
+    environment:
+      API_HOST: ${API_HOST:?Set API_HOST in .env}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - supabase
+
+networks:
+  supabase:
+    external: true
+    name: supabase_default
+
+volumes:
+  caddy_data:
+  caddy_config:
